@@ -1,4 +1,4 @@
-# LubeLogger, static version
+# FuelLogger
 
 A browser-only adaptation of [LubeLogger](https://github.com/hargata/lubelog) that runs on GitHub Pages. No server, .NET or database.
 

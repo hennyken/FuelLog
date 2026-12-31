@@ -1,5 +1,6 @@
 /* IndexedDB storage. Records are mirrored in memory; attachments are read on demand. */
 const DB = (() => {
+  /* keep this name: changing it would hide records people already saved */
   const NAME = 'lubelogger-static', STORES = ['vehicles', 'records', 'files', 'settings'];
   let db; const chan = 'BroadcastChannel' in window ? new BroadcastChannel(NAME) : null;
   const wrap = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });

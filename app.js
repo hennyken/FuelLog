@@ -89,7 +89,7 @@ function route() {
 function render() {
   charts.forEach(c => c.destroy()); charts = [];
   const r = route(), app = $('#app'); renderNav(r);
-  document.title = (r.v ? vName(r.v) + ' - ' : '') + 'LubeLogger';
+  document.title = (r.v ? vName(r.v) + ' - ' : '') + 'FuelLogger';
   if (!r.v) app.innerHTML = r.page === 'settings' ? settingsPage() : r.page === 'calendar' ? upcomingPage() : garagePage();
   else if (r.tab === 'dashboard') { app.innerHTML = dashboard(r.v); drawCharts(r.v); }
   else if (r.tab === 'report') app.innerHTML = historyReport(r.v);
@@ -106,7 +106,7 @@ function renderNav(r) {
       return [`#/v/${r.v.id}/${k}`, l, due ? 'bell-fill text-warning' : ic, r.tab === k];
     })
     : [['#/', 'Garage', 'car-front', r.page === 'garage'], ['#/calendar', 'Upcoming', 'calendar-week', r.page === 'calendar'], ['#/settings', 'Settings', 'gear', r.page === 'settings']];
-  $('#nav').innerHTML = `<a href="#/" aria-label="Back to garage">${r.v ? `<img class="thumb" src="${esc(photo(r.v))}" alt="">` : '<img class="logo" src="img/lubelogger_logo.png" alt="LubeLogger">'}</a>
+  $('#nav').innerHTML = `<a href="#/" class="brand" aria-label="${r.v ? 'Back to garage' : 'FuelLogger garage'}">${r.v ? `<img class="thumb" src="${esc(photo(r.v))}" alt="">` : '<img class="logo" src="img/icon.svg" alt=""><span class="wordmark">FuelLogger</span>'}</a>
     ${r.v ? `<strong class="text-truncate d-md-none">${esc(vName(r.v))}</strong>` : ''}
     <ul class="nav nav-tabs d-none d-md-flex flex-grow-1 ${r.v ? '' : 'justify-content-end'}">${items.map(i => link(...i)).join('')}</ul>
     ${r.v ? `<button class="btn btn-sm btn-outline-secondary d-none d-md-block" data-act="edit-vehicle" data-id="${r.v.id}" title="Edit vehicle" aria-label="Edit vehicle">${icon('pencil')}</button>` : ''}
@@ -402,7 +402,7 @@ function settingsPage() {
   <h5 class="mt-4">Reminder urgency</h5><div class="row g-3">${n('urgentDays', 'Urgent (days)')}${n('veryUrgentDays', 'Very urgent (days)')}${n('urgentDistance', 'Urgent (distance)')}${n('veryUrgentDistance', 'Very urgent (distance)')}</div>
   <h5 class="mt-4">Your data</h5><p>Everything is stored in this browser on this device. Clearing the browser's site data erases it. Use a backup to keep a copy or move to another device.${cfg.lastBackup ? ` Last backup: ${day(cfg.lastBackup)}.` : ''}</p>
   <button class="btn btn-primary me-2" data-act="backup">Download backup</button><button class="btn btn-outline-secondary" data-act="restore">Restore backup</button>
-  <p class="text-secondary small mt-5">Browser-only adaptation of <a href="https://github.com/hargata/lubelog">LubeLogger</a> by Hargata Softworks, MIT License.</p>`;
+  <p class="text-secondary small mt-5">FuelLogger is a browser-only adaptation of <a href="https://github.com/hargata/lubelog">LubeLogger</a> by Hargata Softworks, MIT License.</p>`;
 }
 const pick = (accept, fn) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = guard(async () => { if (i.files[0]) await fn(i.files[0]); }); i.click(); };
 const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
@@ -410,12 +410,12 @@ async function backup() {
   await saveCfg({ lastBackup: C.today() });
   const files = await DB.all('files'), out = [];
   for (const x of files) out.push({ id: x.id, name: x.name, type: x.type, data: await b64(x.blob) });
-  download(`lubelogger-backup-${C.today()}.json`, new Blob([JSON.stringify({ app: 'lubelogger-static', version: 1, vehicles, records, settings: cfg, files: out })], { type: 'application/json' }));
+  download(`fuellogger-backup-${C.today()}.json`, new Blob([JSON.stringify({ app: 'lubelogger-static', version: 1, vehicles, records, settings: cfg, files: out })], { type: 'application/json' }));
   render();
 }
 async function restore(file) {
-  let d; try { d = JSON.parse(await file.text()); } catch { throw new Error('that is not a LubeLogger backup file.'); }
-  if (d.app !== 'lubelogger-static' || !Array.isArray(d.vehicles) || !Array.isArray(d.records)) throw new Error('that is not a backup from this version of LubeLogger.');
+  let d; try { d = JSON.parse(await file.text()); } catch { throw new Error('that is not a FuelLogger backup file.'); }
+  if (d.app !== 'lubelogger-static' /* id kept from before the rename so older backups still restore */ || !Array.isArray(d.vehicles) || !Array.isArray(d.records)) throw new Error('that is not a backup from this version of FuelLogger.');
   if (vehicles.length && !confirm(`Replace everything here (${vehicles.length} vehicles, ${records.length} records) with the backup (${d.vehicles.length} vehicles, ${d.records.length} records)?`)) return;
   const okId = x => x && Number.isInteger(x.id), ids = new Set(d.vehicles.filter(okId).map(v => v.id)), isDate = s => /^\d{4}-\d\d-\d\d$/.test(s);
   const recsIn = d.records.filter(r => okId(r) && TYPES.includes(r.type) && ids.has(r.vehicleId) && (!r.date || isDate(r.date))).map(r => ({ ...r, tags: Array.isArray(r.tags) ? r.tags.map(String) : [], files: (Array.isArray(r.files) ? r.files : []).filter(okId) }));
@@ -495,7 +495,7 @@ let timer; DB.onChange(() => { clearTimeout(timer); timer = setTimeout(guard(asy
 (async () => {
   modal = new bootstrap.Modal('#modal');
   try { await DB.open(); await load(); await rollTaxes(); }
-  catch (e) { console.error(e); $('#app').innerHTML = `<div class="alert alert-danger mt-4">LubeLogger could not open its storage in this browser (${esc(e.message)}). Private windows and blocked site data can cause this.</div>`; return; }
+  catch (e) { console.error(e); $('#app').innerHTML = `<div class="alert alert-danger mt-4">FuelLogger could not open its storage in this browser (${esc(e.message)}). Private windows and blocked site data can cause this.</div>`; return; }
   applyTheme(); render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

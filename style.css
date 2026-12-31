@@ -49,3 +49,5 @@ main { padding-top: 5.25rem; padding-bottom: 2rem; min-height: 100vh; }
   .stack .notes { white-space: normal; max-width: none; }
 }
 @media print { main { padding-top: 0; } .modal, .toast-container { display: none !important; } .records { overflow: visible; } }
+#nav .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: inherit; }
+#nav .wordmark { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; }
