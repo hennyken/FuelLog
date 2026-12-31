@@ -31,7 +31,9 @@ const recs = (vid, type) => records.filter(r => r.vehicleId === vid && (!type ||
 const maxMi = vid => recs(vid).reduce((m, r) => r.type === 'reminder' ? m : Math.max(m, r.mileage || 0), 0);
 const reminders = (v, on = C.today()) => { const m = maxMi(v.id); return recs(v.id, 'reminder').map(r => ({ ...r, ...C.reminderState(r, m, on, cfg) })); };
 const icon = n => `<i class="bi bi-${n}" aria-hidden="true"></i>`;
-const photo = v => /^data:image\//.test(v.image || '') ? v.image : 'img/noimage.png';
+const hasPhoto = v => /^data:image\//.test(v.image || '');
+/* drawn in code, so nothing on screen depends on the img folder */
+const LOGO = '<svg class="logo" width="48" height="48" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#212529"/><path d="M96 28C96 28 48 82 48 116a48 48 0 0 0 96 0C144 82 96 28 96 28Z" fill="#ffc107"/><path d="M74 104h44M74 122h44M80 140h32" stroke="#212529" stroke-width="9" stroke-linecap="round"/></svg>';
 
 /* ---------- feedback ---------- */
 function toast(msg, bad) {
@@ -106,7 +108,7 @@ function renderNav(r) {
       return [`#/v/${r.v.id}/${k}`, l, due ? 'bell-fill text-warning' : ic, r.tab === k];
     })
     : [['#/', 'Garage', 'car-front', r.page === 'garage'], ['#/calendar', 'Upcoming', 'calendar-week', r.page === 'calendar'], ['#/settings', 'Settings', 'gear', r.page === 'settings']];
-  $('#nav').innerHTML = `<a href="#/" class="brand" aria-label="${r.v ? 'Back to garage' : 'FuelLogger garage'}">${r.v ? `<img class="thumb" src="${esc(photo(r.v))}" alt="">` : '<svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#212529"/><path d="M96 28C96 28 48 82 48 116a48 48 0 0 0 96 0C144 82 96 28 96 28Z" fill="#ffc107"/><path d="M74 104h44M74 122h44M80 140h32" stroke="#212529" stroke-width="9" stroke-linecap="round"/></svg><span class="wordmark">FuelLogger</span>'}</a>
+  $('#nav').innerHTML = `<a href="#/" class="brand" aria-label="${r.v ? 'Back to garage' : 'FuelLogger garage'}">${r.v ? `${hasPhoto(r.v) ? `<img class="thumb" src="${esc(r.v.image)}" alt="">` : LOGO}` : LOGO + '<span class="wordmark">FuelLogger</span>'}</a>
     ${r.v ? `<strong class="text-truncate d-md-none">${esc(vName(r.v))}</strong>` : ''}
     <ul class="nav nav-tabs d-none d-md-flex flex-grow-1 ${r.v ? '' : 'justify-content-end'}">${items.map(i => link(...i)).join('')}</ul>
     ${r.v ? `<button class="btn btn-sm btn-outline-secondary d-none d-md-block" data-act="edit-vehicle" data-id="${r.v.id}" title="Edit vehicle" aria-label="Edit vehicle">${icon('pencil')}</button>` : ''}
@@ -123,9 +125,9 @@ function garagePage() {
     const m = maxMi(v.id), due = reminders(v).some(r => r.urgency >= 2), dash = !v.soldDate;
     return `<div class="col-lg-4 col-md-6 col-12"><a class="card vcard ${v.soldDate ? 'sold' : ''}" href="#/v/${v.id}/dashboard">
       <div class="metrics">${v.soldDate ? `<span class="badge">SOLD ${day(v.soldDate)}</span>` : ''}${dash && m ? `<span class="badge">${icon('speedometer')} ${int(m)} ${distUnit(v)}</span>` : ''}${dash && due ? `<span class="badge" title="Reminders due">${icon('bell-fill text-warning')}<span class="visually-hidden">Reminders due</span></span>` : ''}</div>
-      <img class="photo" src="${esc(photo(v))}" alt=""><div class="card-body"><small>${esc(v.year)}</small><h5 class="text-truncate mb-0">${esc(v.make)}</h5><h5 class="text-truncate">${esc(v.model)}</h5><small>${esc(v.plate)}</small></div></a></div>`;
+      ${hasPhoto(v) ? `<img class="photo" src="${esc(v.image)}" alt="">` : `<div class="photo d-flex align-items-center justify-content-center bg-secondary-subtle text-secondary" style="font-size:4.5rem">${icon('car-front-fill')}</div>`}<div class="card-body"><small>${esc(v.year)}</small><h5 class="text-truncate mb-0">${esc(v.make)}</h5><h5 class="text-truncate">${esc(v.model)}</h5><small>${esc(v.plate)}</small></div></a></div>`;
   }).join('')}
-  <div class="col-lg-4 col-md-6 col-12"><button class="card vcard add" data-act="add-vehicle"><img src="img/addnew_vehicle.png" alt=""><span>Add vehicle</span></button></div></div>
+  <div class="col-lg-4 col-md-6 col-12"><button class="card vcard add" data-act="add-vehicle"><span class="text-success lh-1" style="font-size:4rem">${icon('plus-lg')}</span><span>Add vehicle</span></button></div></div>
   ${vehicles.length ? '' : `<p class="text-center mt-4"><button class="btn btn-outline-secondary me-2" data-act="sample">Load a sample vehicle</button><button class="btn btn-outline-secondary" data-act="restore">Restore a backup</button></p>`}`;
 }
 function upcomingPage() {
