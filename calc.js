@@ -56,6 +56,24 @@
     if (!f || !m) return 0;
     return units === 'metric' ? 100 / (m / f) : m / f;
   }
+  /* distance per 'YYYY-MM': readings are joined up and the distance between two of them is spread evenly over the days in between */
+  function monthlyDistance(records, months) {
+    const byDay = {};
+    records.forEach(r => { if (r.date && r.mileage > 0) byDay[r.date] = Math.max(byDay[r.date] || 0, r.mileage); });
+    const pts = []; /* a reading lower than an earlier one is ignored */
+    Object.keys(byDay).sort().forEach(d => { if (!pts.length || byDay[d] >= pts[pts.length - 1][1]) pts.push([d, byDay[d]]); });
+    const at = d => {
+      if (d <= pts[0][0]) return pts[0][1];
+      const i = pts.findIndex(p => p[0] >= d); if (i < 0) return pts[pts.length - 1][1];
+      const [a, b] = [pts[i - 1], pts[i]];
+      return a[1] + (b[1] - a[1]) * dayDiff(d, a[0]) / dayDiff(b[0], a[0]);
+    };
+    return months.map(m => {
+      const start = addDays(m + '-01', -1), end = addDays(addMonths(m + '-01', 1), -1);
+      if (pts.length < 2 || end <= pts[0][0] || start >= pts[pts.length - 1][0]) return null;
+      return at(end) - at(start);
+    });
+  }
   const URGENCY = ['Not Urgent', 'Urgent', 'Very Urgent', 'Past Due'];
   function reminderState(r, mileage, onDate, cfg) {
     const c = r.customThresholds ? { urgentDays: r.urgentDays, veryUrgentDays: r.veryUrgentDays, urgentDistance: r.urgentDistance, veryUrgentDistance: r.veryUrgentDistance } : cfg;
@@ -190,6 +208,6 @@
   };
   const recordsToCsv = (type, recs) => toCsv(CSV[type][0], recs.map(CSV[type][1]));
 
-  const api = { iso, today, parse, addDays, addMonths, dayDiff, sum, fuelRows, fuelAverage, URGENCY, reminderState, pushReminder, rollTax, parseCsv, csvToRecords, recordsToCsv, csvTypes: Object.keys(CSV), num, date };
+  const api = { iso, today, parse, addDays, addMonths, dayDiff, sum, fuelRows, fuelAverage, monthlyDistance, URGENCY, reminderState, pushReminder, rollTax, parseCsv, csvToRecords, recordsToCsv, csvTypes: Object.keys(CSV), num, date };
   if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
 })(this);

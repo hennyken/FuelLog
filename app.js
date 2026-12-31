@@ -106,7 +106,7 @@ function renderNav(r) {
       return [`#/v/${r.v.id}/${k}`, l, due ? 'bell-fill text-warning' : ic, r.tab === k];
     })
     : [['#/', 'Garage', 'car-front', r.page === 'garage'], ['#/calendar', 'Upcoming', 'calendar-week', r.page === 'calendar'], ['#/settings', 'Settings', 'gear', r.page === 'settings']];
-  $('#nav').innerHTML = `<a href="#/" class="brand" aria-label="${r.v ? 'Back to garage' : 'FuelLogger garage'}">${r.v ? `<img class="thumb" src="${esc(photo(r.v))}" alt="">` : '<img class="logo" src="img/icon.svg" alt=""><span class="wordmark">FuelLogger</span>'}</a>
+  $('#nav').innerHTML = `<a href="#/" class="brand" aria-label="${r.v ? 'Back to garage' : 'FuelLogger garage'}">${r.v ? `<img class="thumb" src="${esc(photo(r.v))}" alt="">` : '<svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#212529"/><path d="M96 28C96 28 48 82 48 116a48 48 0 0 0 96 0C144 82 96 28 96 28Z" fill="#ffc107"/><path d="M74 104h44M74 122h44M80 140h32" stroke="#212529" stroke-width="9" stroke-linecap="round"/></svg><span class="wordmark">FuelLogger</span>'}</a>
     ${r.v ? `<strong class="text-truncate d-md-none">${esc(vName(r.v))}</strong>` : ''}
     <ul class="nav nav-tabs d-none d-md-flex flex-grow-1 ${r.v ? '' : 'justify-content-end'}">${items.map(i => link(...i)).join('')}</ul>
     ${r.v ? `<button class="btn btn-sm btn-outline-secondary d-none d-md-block" data-act="edit-vehicle" data-id="${r.v.id}" title="Edit vehicle" aria-label="Edit vehicle">${icon('pencil')}</button>` : ''}
@@ -233,8 +233,16 @@ function dashboard(v) {
   return `<div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><h4 class="mb-0">${esc(vName(v))} <small class="text-secondary">${esc(v.plate)}</small></h4><div class="d-flex gap-2 d-print-none">
     <select class="form-select w-auto" id="year" aria-label="Year"><option value="">All time</option>${yearsOf(v).map(y => `<option ${y === ui.year ? 'selected' : ''}>${y}</option>`).join('')}</select><a class="btn btn-secondary text-nowrap" href="#/v/${v.id}/report">Maintenance report</a></div></div>
   <div class="row g-3 mb-3">${stat('Last reported odometer', maxMi(v.id) ? `${int(maxMi(v.id))} ${distUnit(v)}` : '---')}${stat('Total cost', money(s.total))}${stat(`Cost per ${distUnit(v)}`, s.dist ? money(s.total / s.dist, 3) : '---')}${stat('Average fuel economy', s.avg ? `${s.avg.toFixed(2)} ${u.eco}` : '---')}</div>
-  <div class="row g-3">${[['cost', 'Expenses by type', 4], ['month', 'Expenses by month', 8], ['rem', 'Reminders by urgency', 4], ['eco', `Fuel economy by month (${u.eco})`, 8]].map(([id, l, w]) => `<div class="col-lg-${w}"><div class="border rounded p-2 h-100"><h6>${l}</h6><div class="chart" id="c-${id}"></div></div></div>`).join('')}</div>
+  <div class="row g-3">${[['cost', 'Expenses by type', 4], ['month', 'Expenses by month', 8], ['rem', 'Reminders by urgency', 4], ['eco', `Fuel economy by month (${u.eco})`, 8], ['dist', `${v.useHours ? 'Hours run' : cfg.units === 'metric' ? 'Kilometres driven' : 'Miles driven'} per month${ui.year ? '' : ' (last 12 months)'}`, 12]].map(([id, l, w]) => `<div class="col-lg-${w}"><div class="border rounded p-2 h-100"><h6>${l}</h6><div class="chart" id="c-${id}"></div></div></div>`).join('')}</div>
   ${pins.length ? `<h5 class="mt-4">Pinned notes</h5>${pins.map(n => `<div class="border rounded p-2 mb-2"><strong>${esc(n.description)}</strong><div class="pre">${esc(n.notes)}</div></div>`).join('')}` : ''}`;
+}
+const barValues = fmt => ({ id: 'barValues', afterDatasetsDraw(ch) {
+  const x = ch.ctx; x.save(); x.font = `${ch.width < 500 ? 9 : 12}px sans-serif`; x.fillStyle = Chart.defaults.color; x.textAlign = 'center';
+  ch.getDatasetMeta(0).data.forEach((b, i) => { const n = ch.data.datasets[0].data[i]; if (n != null) x.fillText(fmt(n), b.x, b.y - 4); }); x.restore();
+} });
+function distMonths() {
+  if (ui.year) return Array.from({ length: 12 }, (_, i) => `${ui.year}-${String(i + 1).padStart(2, '0')}`);
+  const first = C.today().slice(0, 8) + '01'; return Array.from({ length: 12 }, (_, i) => C.addMonths(first, i - 11).slice(0, 7));
 }
 function drawCharts(v) {
   const s = stats(v), dark = document.documentElement.dataset.bsTheme === 'dark', ink = dark ? '#dee2e6' : '#212529', grid = dark ? '#495057' : '#dee2e6', color = t => t[dark ? 3 : 2];
@@ -253,7 +261,10 @@ function drawCharts(v) {
   const rem = reminders(v), cnt = [0, 1, 2, 3].map(n => rem.filter(r => r.urgency === n).length);
   draw('rem', rem.length, { type: 'doughnut', data: { labels: C.URGENCY, datasets: [{ data: cnt, backgroundColor: ['#488f31', '#ffa600', '#de425b', '#8a8a8a'], borderColor: dark ? '#212529' : '#fff' }] }, options: legend });
   const eco = months.map((_, i) => C.fuelAverage(s.fuel.filter(r => +r.date.slice(5, 7) === i + 1), cfg.units) || null);
-  draw('eco', eco.some(Boolean), { type: 'bar', data: { labels: months, datasets: [{ data: eco, backgroundColor: color(COST_TYPES[0]) }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw.toFixed(2)}` } } }, scales: { x: { grid: { display: false } } } } });
+  const dm = distMonths(), driven = C.monthlyDistance(recs(v.id).filter(r => r.type !== 'reminder'), dm), room = { padding: { top: 18 } };
+  draw('dist', driven.some(x => x != null), { type: 'bar', plugins: [barValues(int)], data: { labels: dm.map(m => C.parse(m + '-01').toLocaleDateString(undefined, ui.year ? { month: 'short' } : { month: 'short', year: '2-digit' })), datasets: [{ data: driven, backgroundColor: color(COST_TYPES[0]) }] },
+    options: { layout: room, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${int(c.raw)} ${distUnit(v)}` } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } });
+  draw('eco', eco.some(Boolean), { type: 'bar', plugins: [barValues(n => n.toFixed(1))], data: { labels: months, datasets: [{ data: eco, backgroundColor: color(COST_TYPES[0]) }] }, options: { layout: room, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw.toFixed(2)}` } } }, scales: { x: { grid: { display: false } } } } });
 }
 function historyReport(v) {
   const list = recs(v.id).filter(r => ['service', 'repair', 'upgrade', 'tax'].includes(r.type)).sort((a, b) => a.date.localeCompare(b.date) || (a.mileage || 0) - (b.mileage || 0));
