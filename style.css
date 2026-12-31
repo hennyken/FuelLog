@@ -1,0 +1,51 @@
+/* Look and feel adapted from LubeLogger's site.css */
+html { font-size: 14px; }
+@media (min-width: 768px) { html { font-size: 16px; } }
+main { padding-top: 5.25rem; padding-bottom: 2rem; min-height: 100vh; }
+#nav { position: fixed; top: 0; left: 0; right: 0; z-index: 1021; padding: .5rem 1rem; display: flex; align-items: center; gap: .5rem; }
+[data-bs-theme="dark"] .frosted { background: rgba(33,37,41,.85); backdrop-filter: blur(10px); }
+[data-bs-theme="light"] .frosted { background: rgba(255,255,255,.85); backdrop-filter: blur(10px); }
+#nav .logo { height: 48px; max-width: 204px; object-fit: contain; }
+#nav .thumb { height: 48px; width: 48px; border-radius: 50%; object-fit: cover; }
+#nav .nav-link { white-space: nowrap; padding: .5rem .55rem; }
+#nav .nav-tabs { border: 0; flex-wrap: nowrap; }
+#nav .nav-tabs .nav-link { border: 0; background: none; }
+#nav .nav-tabs .label { display: none; margin-left: .5rem; }
+#nav .nav-link.active .label { display: inline; }
+@media (min-width: 1200px) {
+  #nav .nav-link { text-align: center; padding: .25rem .6rem; line-height: 1.25; }
+  #nav .nav-tabs .label, #nav .nav-link.active .label { display: block; margin: 0; font-size: .72rem; }
+}
+.vcard { border-radius: 4px; box-shadow: 0 6px 10px rgba(0,0,0,.08), 0 0 6px rgba(0,0,0,.05); transition: .3s transform, .3s box-shadow; height: 100%; color: inherit; text-decoration: none; }
+.vcard:hover { transform: scale(1.03); box-shadow: 0 10px 20px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.06); }
+@media (prefers-reduced-motion: reduce) { .vcard, .vcard:hover { transition: none; transform: none; } }
+.vcard .photo { height: 145px; object-fit: cover; width: 100%; }
+.vcard.sold .photo { filter: grayscale(1); }
+.vcard .metrics { position: absolute; padding: .25rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+.vcard .metrics .badge { background: rgba(0,0,0,.65); color: #fff; }
+.vcard.add { border-style: dashed; min-height: 145px; align-items: center; justify-content: center; width: 100%; }
+.records { overflow-x: auto; }
+.records th button { all: unset; cursor: pointer; white-space: nowrap; font-weight: 600; }
+.records th button:focus-visible { outline: 2px solid var(--bs-primary); }
+.records tbody tr { cursor: pointer; }
+.records tbody tr:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: -2px; }
+.records .num { font-variant-numeric: tabular-nums; text-align: right; }
+.notes { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tagfilter { cursor: pointer; border: 0; }
+.lane { min-height: 50vh; }
+.lane.over { background: var(--bs-primary-bg-subtle); }
+.task { padding: .5rem .75rem; border-radius: 4px; background: var(--bs-secondary-bg-subtle); color: var(--bs-secondary-text-emphasis); box-shadow: 0 3px 6px rgba(0,0,0,.1); cursor: pointer; border-left: 4px solid transparent; }
+.task.Critical { border-left-color: var(--bs-danger); }
+.task.Normal { border-left-color: var(--bs-primary); }
+.task.Low { border-left-color: var(--bs-info); }
+.chart { height: 270px; position: relative; }
+.stat .v { font-size: 1.6rem; font-weight: 300; line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 575px) {
+  .stack thead { display: none; }
+  .stack tr { display: block; border: 1px solid var(--bs-border-color); border-radius: .375rem; margin: .5rem 0; }
+  .stack td { display: flex; justify-content: space-between; gap: 1rem; border: 0; text-align: right; }
+  .stack td::before { content: attr(data-label); font-weight: 600; text-align: left; }
+  .stack .notes { white-space: normal; max-width: none; }
+}
+@media print { main { padding-top: 0; } .modal, .toast-container { display: none !important; } .records { overflow: visible; } }
